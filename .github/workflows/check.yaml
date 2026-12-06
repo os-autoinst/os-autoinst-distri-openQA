@@ -1,13 +1,14 @@
 ---
 name: Various Checks
 # yamllint disable-line rule:truthy
-permissions:
-  contents: read
+permissions: {}
 on: [push, pull_request]
 
 jobs:
   validate-yaml:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     container:
       image: registry.opensuse.org/devel/openqa/containers/tumbleweed:client
     steps:
