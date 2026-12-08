@@ -7,7 +7,7 @@ sub run {
     diag('assuming to be in terminal');
     if (get_var('FULL_OPENSUSE_TEST')) {
         diag('initialize working copy of openSUSE tests distribution with correct user');
-        assert_script_run('retry -s 30 -- sh -c "GIT_ASKPASS= GIT_TERMINAL_PROMPT=false username=bernhard email=bernhard@susetest /usr/share/openqa/script/fetchneedles"', 3600);
+        assert_script_run('retry -e -s 30 -r 7 -- sh -c "GIT_ASKPASS= GIT_TERMINAL_PROMPT=false username=bernhard email=bernhard@susetest /usr/share/openqa/script/fetchneedles"', timeout => 4000);
         save_screenshot;
     }
     # os-autoinst-distri-opensuse is changing quickly so it is likely to have
