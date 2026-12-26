@@ -10,12 +10,17 @@ sub post_fail_hook ($self) {
         # This may fail in case this IP is not actually set on the bridge
     script_run 'ip link show br1 && ip a del 10.0.2.2/15 dev br1';
     if (get_var('OPENQA_FROM_GIT')) {
-        assert_script_run 'cd /root/openQA';
-        enter_cmd 'script/openqa-cli api jobs';
-        save_screenshot;
-        enter_cmd 'which sass';
-        get_log 'journalctl --pager-end --no-tail --no-pager -u apache2 -u nginx' => 'openqa_services.log.txt';
-        get_log 'cat nohup.out' => 'openqa_nohup_out.txt';
+        if (script_run 'test -d /root/openQA') {
+            record_info('openQA checkout missing', 'Skipping openQA logs because /root/openQA was not created');
+        }
+        else {
+            assert_script_run 'cd /root/openQA';
+            enter_cmd 'script/openqa-cli api jobs';
+            save_screenshot;
+            enter_cmd 'which sass';
+            get_log 'journalctl --pager-end --no-tail --no-pager -u apache2 -u nginx' => 'openqa_services.log.txt';
+            get_log 'cat nohup.out' => 'openqa_nohup_out.txt';
+        }
     }
     else {
         enter_cmd 'openqa-cli api jobs';
