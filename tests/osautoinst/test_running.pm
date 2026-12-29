@@ -3,14 +3,19 @@ use testapi;
 use utils;
 
 sub run ($self) {
-    my $api_query = get_var('FULL_OPENSUSE_TEST') ? 'state=running state=done' : 'state=done';
-    my $success = get_var('FULL_OPENSUSE_TEST') ? 'passed\|running' : 'passed';
+    my $mm = get_var('FULL_MM_TEST');
+    my $full = get_var('FULL_OPENSUSE_TEST');
+    my $query = $mm ? '' : $full ? 'state=running state=done' : 'state=done';
+    my $jq = $mm ? '.jobs[]' : '.jobs | max_by(.id)';
+    my $result = 'if .result != \"none\" then .result else .state end';
+    my $success = $mm ? 'test -n "$r" && ! echo "$r" | grep -qv "^passed$"'
+      : $full ? 'echo "$r" | grep -q "passed\\|running"'
+      : 'echo "$r" | grep -q "passed"';
     assert_script_run qq{retry -s 15 -r 120 -- sh -c '
-        r=`openqa-cli api jobs $api_query | tee /dev/fd/2 |
-        jq -r ".jobs | max_by(.id) | if .result != \\"none\\" then .result else .state end"`;
+        r=`openqa-cli api jobs $query | tee /dev/fd/2 | jq -r "$jq | $result"`;
         echo \$r | grep -q "incomplete\\|failed" && killall retry;
-        echo \$r | grep -q "$success"'}, timeout => 1830;
-    if (get_var('FULL_MM_TEST')) {
+        $success'}, timeout => 1830;
+    if ($mm) {
         # we can't upload logs if the multimachine OVS bridge in the SUT has the same IP as the openQA-worker host
         script_run 'ip link show br1 && ip a del 10.0.2.2/15 dev br1';
         $self->upload_openqa_logs;
